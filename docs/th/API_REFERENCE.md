@@ -2,7 +2,7 @@
 
 **[English](../en/API_REFERENCE.md)** | **ภาษาไทย** | **[กลับหน้า README](../../README.th.md)**
 
-คู่มืออ้างอิงฉบับเต็มสำหรับ `ThaiVoiceMobile` (v4.3) ระบุทุกพารามิเตอร์ ค่าที่รองรับ ค่าเริ่มต้น โครงสร้างข้อมูลที่ส่งกลับ รายชื่อโปรไฟล์เสียงเริ่มต้น ฟังก์ชันเสริม และตัวแปรสภาพแวดล้อม
+คู่มืออ้างอิงฉบับเต็มสำหรับ `ThaiVoiceMobile` (v5.0) ระบุทุกพารามิเตอร์ ค่าที่รองรับ ค่าเริ่มต้น โครงสร้างข้อมูลที่ส่งกลับ รายชื่อโปรไฟล์เสียงเริ่มต้น ฟังก์ชันเสริม และตัวแปรสภาพแวดล้อม
 
 ---
 
@@ -24,7 +24,7 @@ engine = ThaiVoiceMobile(
 | พารามิเตอร์ | ชนิดข้อมูล | ค่าที่รองรับ | ค่าเริ่มต้น | รายละเอียด |
 | :--- | :--- | :--- | :---: | :--- |
 | `model_dir` | `str \| Path` | พาธโฟลเดอร์โมเดลที่โหลดจาก `Tatsuyato/ThaiVoice-Lite` | *จำเป็น* | ต้องมีโฟลเดอร์ `models/` และ `voice_profiles/` |
-| `variant` | `str` | `"lite"`, `"hq"`, `"expressive"`, `"base"` | `"lite"` | เลือกระดับโมเดล:<br>• `"base"`: เสียงพื้นฐาน Paradee 24 kHz + Kokoro EN (ไม่โคลนเสียง เร็วที่สุด)<br>• `"lite"`: Shared `flow_lite_int8` + Shared `vocoder_studio_fp16` (เสียงคนจริง น้ำหนักเบา เร็วบน CPU/GPU)<br>• `"hq"`: Shared `flow_lite_int8` + `vocoder_hq_int8` (Thai-Soup INT8 Studio HiFi-GAN)<br>• `"expressive"`: `flow_expressive_int8` + Shared `vocoder_studio_fp16` + `emotion_router_int8` (อารมณ์อัตโนมัติ / 6 อารมณ์) |
+| `variant` | `str` | `"ultra"`, `"lite"`, `"hq"`, `"expressive"`, `"base"` | `"lite"` | เลือกระดับโมเดล:<br>• `"ultra"`: Pure-ONNX In-Context DiT (`models/ultra/*`) — **โคลนเสียงเหมือนจริงระดับ 97%+**<br>• `"base"`: เสียงพื้นฐาน Paradee 24 kHz + Kokoro EN (ไม่โคลนเสียง เร็วที่สุด)<br>• `"lite"`: Shared `flow_lite_int8` + Shared `vocoder_studio_fp16` (เสียงคนจริง น้ำหนักเบา เร็วบน CPU/GPU)<br>• `"hq"`: Shared `flow_lite_int8` + `vocoder_hq_int8` (Thai-Soup INT8 Studio HiFi-GAN)<br>• `"expressive"`: `flow_expressive_int8` + Shared `vocoder_studio_fp16` + `emotion_router_int8` (อารมณ์อัตโนมัติ / 6 อารมณ์) |
 | `converter_variant` | `str \| None` | `None`, `"lite"`, `"hq"` | `None` | พารามิเตอร์เก่าสำหรับบังคับเลือกตัวแปลงเสียง (ปกติเว้นไว้เป็น `None`) |
 | `num_threads` | `int \| str` | `"auto"` หรือเลขจำนวนเต็ม `>= 1` | `"auto"` | จำนวน CPU intra-op threads สำหรับ ONNX Runtime โดย `"auto"` จะเลือก `max(2, min(4, cpu_count // 2))` เพื่อความเร็วที่สมดุลโดยไม่กิน CPU เต็ม 100% |
 | `device` | `str` | `"auto"`, `"cpu"`, `"cuda"`, `"coreml"`, `"dml"`, `"nnapi"` | `"auto"` | ตัวเร่งความเร็วฮาร์ดแวร์:<br>• `"auto"`: ส่ง `vocoder_studio_fp16` (~85% ของงานคำนวณ) ไปรันบน GPU/NPU ตัวแรกที่มี (`CUDA` → `CoreML` → `DirectML` → `NNAPI`) และตกมาใช้ CPU อัตโนมัติเมื่อไม่มี GPU<br>• `"cpu"`: บังคับใช้ `CPUExecutionProvider` ทุกส่วน<br>• `"cuda"` / `"coreml"` / `"dml"` / `"nnapi"`: ระบุตัวเร่งความเร็วเจาะจง (หากเครื่องไม่รองรับจะสลับกลับ CPU ให้อัตโนมัติไม่ error) |
@@ -59,6 +59,8 @@ wav, sr, stats = engine.synthesize(
     output_wav: str | None = None,
     align_pitch: bool = True,
     match_timbre: bool = True,
+    steps: int = 10,
+    cfg_rate: float = 0.7,
 )
 ```
 
@@ -75,6 +77,8 @@ wav, sr, stats = engine.synthesize(
 | `output_wav` | `str \| Path \| None` | พาธไฟล์ `.wav` หรือ `None` | `None` | หากระบุ จะบันทึกไฟล์เสียง `.wav` ลงดิสก์ให้ทันที |
 | `align_pitch` | `bool` | `True`, `False` | `True` | เปิดใช้ v4.3 Adaptive Vocal-Tract & F0 Alignment (ผ่าน `praat-parselmouth`) เมื่อโคลนเสียงชาย/เสียงทุ้ม (`< 175 Hz`) โดยคงวรรณยุกต์ไทยครบ 5 เสียง |
 | `match_timbre` | `bool` | `True`, `False` | `True` | เปิดใช้ v4.3 Smooth Zero-Phase LTAS Spectral-Envelope Matching (~3 ms บน CPU ไร้เสียงซ่า) เมื่อโคลนจากไฟล์เสียงหรือ `.npz` |
+| `steps` | `int` | `4 – 30` (แนะนำ `10`) | `10` | ใช้เฉพาะเมื่อ `variant="ultra"`: จำนวนรอบ ODE diffusion (`10` รอบก็ทำคะแนนความเหมือนเทียบคนจริงได้ `97%–101%`) |
+| `cfg_rate` | `float` | `0.0 – 1.5` | `0.7` | ใช้เฉพาะเมื่อ `variant="ultra"`: ค่าน้ำหนัก Classifier-Free Guidance ยึดเนื้อเสียงต้นแบบ (แนะนำ `0.7`) |
 
 ### ค่าที่ส่งกลับ: `(wav, sr, stats)`
 - **`wav`** (`np.ndarray`, `float32`, โมโน 1D อยู่ในช่วง `[-0.95, 0.95]`): คลื่นเสียงที่ปรับความดังมาตรฐาน Broadcast (`-20.5 dBFS`, ไร้เสียงแตก `clip = 0.00%`)

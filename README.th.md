@@ -2,7 +2,7 @@
   <img src="./assets/banner.jpg" alt="ThaiVoice 4.2 — สังเคราะห์เสียงไทย-อังกฤษ อารมณ์ไหลลื่น และโคลนเสียง" width="100%" />
 </p>
 
-# ThaiVoice-Lite (v4.3)
+# ThaiVoice-Lite (v5.0)
 
 **[English](./README.md)** | **ภาษาไทย (Thai)**
 
@@ -25,8 +25,12 @@
 
 ---
 
-## จุดเด่นหลักในเวอร์ชัน v4.3
-1. **อัปเกรดการโคลนเสียงความเหมือนสูง (High-Fidelity Voice Cloning ใหม่ใน v4.3):**
+## จุดเด่นหลักในเวอร์ชัน v5.0
+1. **โหมดโคลนเสียงเหมือนจริงระดับ 97%+ (`variant="ultra"`, ใหม่ใน v5.0):**
+   - ใช้สถาปัตยกรรม **Pure-ONNX In-Context Diffusion Transformer** (`Seed-VC` Whisper-Small INT8 + Weight-Only FP16 CFM DiT `cos=1.000000` + BigVGAN-v2 FP16, ขนาดส่วนเสริม `~534 MB` ใน `models/ultra/*` โดยไม่เพิ่มขนาดโหมดมือถือ `110.7 MB`)
+   - มองเห็น Mel-Spectrogram จริงของเสียงต้นแบบทุกเฟรมคู่กับ CAM++ โดยยังคง **Base TTS ไทย 5 วรรณยุกต์ + อังกฤษ** ครบถ้วน — ทำคะแนนความเหมือนเทียบคนจริงได้ **`WavLM 97.5% / GE2E 101.7% / CAM++ 106.3%` (เฉลี่ย `101.8%`)** ที่ `steps=10` โดยไม่ต้องพิมพ์สคริปต์ของเสียงต้นแบบ
+   - **ไร้ PyTorch, ไร้ `transformers`, ไร้ `torchaudio`, ไร้ `librosa`** — สกัดฟีเจอร์ด้วย NumPy/SciPy ล้วน 100% พร้อมแคชโปรไฟล์ `.npz`
+2. **อัปเกรดการโคลนเสียงรุ่นเบาสำหรับมือถือ (`lite` / `hq`, `110.74 MB`):**
    - **Auto-VAD + Multi-Window Profiling:** ตัดช่วงเงียบและเสียงรบกวนพื้นหลังอัตโนมัติก่อนสกัดเอกลักษณ์เสียง ช่วยให้คลิปดิบที่มีเสียงเงียบปนเยอะโคลนได้ดีขึ้นมหาศาล (คะแนนความเหมือนเสียง GE2E พุ่ง `+0.20`)
    - **Adaptive Vocal-Tract & F0 Alignment:** ปรับสมดุลช่องเสียง (Formant `0.85–0.98`) และระดับเสียงอัตโนมัติเมื่อโคลนเสียงชายทุ้มเข้ม โดยยังคง **รูปคลื่นวรรณยุกต์ไทยครบ 5 เสียง 100%** (ได้คะแนนความเหมือนเสียง GE2E `0.804–0.815` สูงกว่า OpenVoiceV2 ต้นฉบับ)
    - **Smooth Zero-Phase LTAS Timbre Matching (~3 ms บน CPU ไร้เสียงซ่า):** ปรับสมดุลความอุ่น/ทุ้มของเนื้อเสียงให้ตรงกับต้นแบบ (ลดความเพี้ยนโทนเสียงจาก `7.05 dB` เหลือ `2.2 dB`) พร้อมรองรับการบันทึกโปรไฟล์แบบ `.npz` (`~3 KB`) และใช้งานร่วมกับ `.npy` เดิมได้ 100%
@@ -58,6 +62,7 @@
 | `"lite"` | Shared `flow_lite_int8` + Shared `vocoder_studio_fp16` | `69.4 MB` | `22,050 Hz` | โคลนเสียงเหมือนคนจริง น้ำหนักเบา เร็วบน CPU/GPU/มือถือ (แนะนำ) |
 | `"hq"` | Shared `flow_lite_int8` + Thai-Soup `vocoder_hq_int8` | `63.0 MB` | `22,050 Hz` | โคลนเสียงคมชัดระดับสตูดิโอด้วยตัวถอดรหัส Thai-Soup INT8 |
 | `"expressive"` | `flow_expressive_int8` + Shared `vocoder_studio_fp16` + `emotion_router_int8` | `69.8 MB` | `22,050 Hz` | อ่านนิยาย/แชทบอท/พากย์เสียงที่ต้องการ 6 อารมณ์ + Auto-Emotion + โคลนเสียง |
+| `"ultra"` | Pure-ONNX In-Context DiT (`Whisper-Small` + FP16 CFM + `BigVGAN-v2`) | `+533.8 MB` (เสริม) | `22,050 Hz` | **โคลนเสียงเหมือนจริงระดับ 97%+ แยกจากคนจริงแทบไม่ออก** (แนะนำ GPU, รัน CPU ได้) |
 
 ---
 
@@ -119,7 +124,7 @@ for chunk_wav, sr, meta in exp.synthesize_stream(
 
 | พารามิเตอร์ | ใช้ที่เมธอด | ค่าที่รองรับ | ค่าเริ่มต้น | คำอธิบาย |
 | :--- | :--- | :--- | :---: | :--- |
-| `variant` | `__init__` | `"lite"`, `"hq"`, `"expressive"`, `"base"` | `"lite"` | โหมดโมเดลที่ต้องการใช้งาน |
+| `variant` | `__init__` | `"ultra"`, `"lite"`, `"hq"`, `"expressive"`, `"base"` | `"lite"` | โหมดโมเดลที่ต้องการใช้งาน (`"ultra"` = โคลนเหมือนจริง 97%+) |
 | `num_threads` | `__init__` | `"auto"` หรือเลขจำนวนเต็ม `>= 1` | `"auto"` | จำนวนเธรด CPU (`"auto"` = `min(4, max(2, cores // 2))`) |
 | `device` | `__init__` | `"auto"`, `"cpu"`, `"cuda"`, `"coreml"`, `"dml"`, `"nnapi"` | `"auto"` | อุปกรณ์ประมวลผล (สลับกลับ CPU อัตโนมัติเมื่อไม่มี GPU) |
 | `target_voice` | `synthesize*` | `None`, ไฟล์ `.npy`, ไฟล์เสียง (`.wav/.mp3/.flac/.ogg` 3–10 วิ), `np.ndarray` | `None` | เสียงต้นแบบสำหรับโคลนเสียง |

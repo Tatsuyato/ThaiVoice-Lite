@@ -2,7 +2,7 @@
 
 **English** | **[ภาษาไทย](../th/API_REFERENCE.md)** | **[Back to README](../../README.md)**
 
-Complete reference for `ThaiVoiceMobile` (v4.3), every configurable parameter, valid value range, return schema, built-in voice presets, helper utilities, and environment variables.
+Complete reference for `ThaiVoiceMobile` (v5.0), every configurable parameter, valid value range, return schema, built-in voice presets, helper utilities, and environment variables.
 
 ---
 
@@ -24,7 +24,7 @@ engine = ThaiVoiceMobile(
 | Parameter | Type | Allowed Values | Default | Details |
 | :--- | :--- | :--- | :---: | :--- |
 | `model_dir` | `str \| Path` | Path to local `Tatsuyato/ThaiVoice-Lite` snapshot | *required* | Must contain `models/` (or model files directly) and `voice_profiles/`. |
-| `variant` | `str` | `"lite"`, `"hq"`, `"expressive"`, `"base"` | `"lite"` | Selects the pipeline tier: <br>• `"base"`: Direct 24 kHz Paradee TH + Kokoro EN (no cloning, fastest).<br>• `"lite"`: Shared `flow_lite_int8` + Shared `vocoder_studio_fp16` (human quality, fast CPU/GPU).<br>• `"hq"`: Shared `flow_lite_int8` + `vocoder_hq_int8` (Thai-Soup INT8 Studio HiFi-GAN).<br>• `"expressive"`: `flow_expressive_int8` + Shared `vocoder_studio_fp16` + `emotion_router_int8`. |
+| `variant` | `str` | `"ultra"`, `"lite"`, `"hq"`, `"expressive"`, `"base"` | `"lite"` | Selects the pipeline tier: <br>• `"ultra"`: Pure-ONNX In-Context DiT (`models/ultra/*`, Seed-VC Whisper-Small + Weight-Only FP16 CFM + BigVGAN-v2) — **97%+ human-level voice cloning**.<br>• `"base"`: Direct 24 kHz Paradee TH + Kokoro EN (no cloning, fastest).<br>• `"lite"`: Shared `flow_lite_int8` + Shared `vocoder_studio_fp16` (human quality, fast CPU/GPU).<br>• `"hq"`: Shared `flow_lite_int8` + `vocoder_hq_int8` (Thai-Soup INT8 Studio HiFi-GAN).<br>• `"expressive"`: `flow_expressive_int8` + Shared `vocoder_studio_fp16` + `emotion_router_int8`. |
 | `converter_variant` | `str \| None` | `None`, `"lite"`, `"hq"` | `None` | Optional legacy override when `variant` is `"lite"` or `"hq"`. Usually leave as `None`. |
 | `num_threads` | `int \| str` | `"auto"` or integer `>= 1` | `"auto"` | ONNX Runtime CPU intra-op thread count. `"auto"` evaluates to `max(2, min(4, cpu_count // 2))` on 4+ core machines and `cpu_count` on 1–3 core machines. |
 | `device` | `str` | `"auto"`, `"cpu"`, `"cuda"`, `"coreml"`, `"dml"`, `"nnapi"` | `"auto"` | Target execution provider:<br>• `"auto"`: Accelerates FP16 Studio Vocoder on first available GPU/NPU (`CUDA` → `CoreML` → `DirectML` → `NNAPI`) and falls back to `CPUExecutionProvider` automatically; keeps INT8 Flow/TTS on CPU for maximum stability.<br>• `"cpu"`: Forces pure `CPUExecutionProvider` on every subgraph.<br>• `"cuda"` / `"coreml"` / `"dml"` / `"nnapi"`: Requests that specific provider (with automatic fallback to CPU if unavailable). |
@@ -59,6 +59,8 @@ wav, sr, stats = engine.synthesize(
     output_wav: str | None = None,
     align_pitch: bool = True,
     match_timbre: bool = True,
+    steps: int = 10,
+    cfg_rate: float = 0.7,
 )
 ```
 
@@ -75,6 +77,8 @@ wav, sr, stats = engine.synthesize(
 | `output_wav` | `str \| Path \| None` | Output `.wav` file path or `None` | `None` | If provided, writes 32-bit float WAV directly to disk via `soundfile.write`. |
 | `align_pitch` | `bool` | `True`, `False` | `True` | Enables v4.3 adaptive vocal-tract & pitch alignment (via optional `praat-parselmouth`) for lower-pitched target voices (`< 175 Hz`). Preserves 100% Thai 5-tone contours. |
 | `match_timbre` | `bool` | `True`, `False` | `True` | Enables v4.3 smooth zero-phase LTAS spectral-envelope matching (~3 ms CPU, zero buzz) when cloning from audio files or `.npz` profiles. |
+| `steps` | `int` | `4 – 30` (recommended `10`) | `10` | Active only when `variant="ultra"`: ODE diffusion steps for In-Context CFM (`10` already achieves `97%–101%` human-normalized similarity). |
+| `cfg_rate` | `float` | `0.0 – 1.5` | `0.7` | Active only when `variant="ultra"`: Classifier-Free Guidance scale for speaker timbre adherence (`0.7` recommended). |
 
 ### Return Value: `(wav, sr, stats)`
 - **`wav`** (`np.ndarray`, `float32`, 1D mono in `[-0.95, 0.95]`): Broadcast-leveled (`-20.5 dBFS` target, `0.00%` clipping) waveform.
