@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.wav
+*.npy
+*.onnx
+models/
+voice_profiles/
+outputs/
+.DS_Store

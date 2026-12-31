@@ -1,0 +1,7 @@
+onnxruntime>=1.18
+numpy>=1.26,<3.0
+scipy>=1.11
+soundfile>=0.12
+huggingface_hub>=0.24
+pythainlp>=5.0
+fastthaig2p @ https://github.com/awslabs/FastThaiG2P/archive/refs/heads/main.zip
