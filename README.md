@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./assets/banner.jpg" alt="ThaiVoice 4.2 — Lightweight Thai + English TTS, Expressive Emotions & Voice Cloning" width="100%" />
+</p>
+
 # ThaiVoice-Lite (v4.2)
 
 **English** | **[ภาษาไทย (Thai)](./README.th.md)**

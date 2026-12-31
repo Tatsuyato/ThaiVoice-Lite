@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./assets/banner.jpg" alt="ThaiVoice 4.2 — สังเคราะห์เสียงไทย-อังกฤษ อารมณ์ไหลลื่น และโคลนเสียง" width="100%" />
+</p>
+
 # ThaiVoice-Lite (v4.2)
 
 **[English](./README.md)** | **ภาษาไทย (Thai)**
