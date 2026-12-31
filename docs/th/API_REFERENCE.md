@@ -2,7 +2,7 @@
 
 **[English](../en/API_REFERENCE.md)** | **ภาษาไทย** | **[กลับหน้า README](../../README.th.md)**
 
-คู่มืออ้างอิงฉบับเต็มสำหรับ `ThaiVoiceMobile` (v4.2) ระบุทุกพารามิเตอร์ ค่าที่รองรับ ค่าเริ่มต้น โครงสร้างข้อมูลที่ส่งกลับ รายชื่อโปรไฟล์เสียงเริ่มต้น ฟังก์ชันเสริม และตัวแปรสภาพแวดล้อม
+คู่มืออ้างอิงฉบับเต็มสำหรับ `ThaiVoiceMobile` (v4.3) ระบุทุกพารามิเตอร์ ค่าที่รองรับ ค่าเริ่มต้น โครงสร้างข้อมูลที่ส่งกลับ รายชื่อโปรไฟล์เสียงเริ่มต้น ฟังก์ชันเสริม และตัวแปรสภาพแวดล้อม
 
 ---
 
@@ -37,6 +37,7 @@ engine = ThaiVoiceMobile(
       "vocoder": ["CUDAExecutionProvider", "CPUExecutionProvider"],
       "num_threads": 4,
       "shared_vocoder": True,
+      "vocal_tract_align": True,   # True เมื่อติดตั้ง praat-parselmouth
   }
   ```
 
@@ -53,9 +54,11 @@ wav, sr, stats = engine.synthesize(
     speed: float = 1.0,
     emotion: str = "auto",
     intensity: float | None = None,
-    tau: float = 0.3,
+    tau: float = 0.22,
     seed: int = 42,
     output_wav: str | None = None,
+    align_pitch: bool = True,
+    match_timbre: bool = True,
 )
 ```
 
@@ -63,13 +66,15 @@ wav, sr, stats = engine.synthesize(
 | พารามิเตอร์ | ชนิดข้อมูล | ค่าที่รองรับ / ช่วงค่า | ค่าเริ่มต้น | รายละเอียด |
 | :--- | :--- | :--- | :---: | :--- |
 | `text` | `str` | ข้อความภาษาไทย, อังกฤษ หรือไทยปนอังกฤษ | *จำเป็น* | รองรับ 5 วรรณยุกต์ไทย, คำอังกฤษ CamelCase (`ThaiVoice`), คำย่อ/เทค (`ONNX Runtime`, `API`, `CPU`) และเครื่องหมาย `!`, `?`, `...` (ใช้เดาอารมณ์และเว้นวรรคโดยไม่ออกเสียงแถม) |
-| `target_voice` | `None \| str \| Path \| np.ndarray` | `None`, พาธไฟล์ `.npy`, ไฟล์เสียง (`.wav`, `.mp3`, `.flac`, `.ogg` ยาว 3–10 วิ), หรืออาเรย์ `(1, 256, 1)` `float32` | `None` | เสียงปลายทางที่ต้องการโคลน หากใส่ `None` จะใช้เสียงพื้นฐาน Paradee (ถูกข้ามเมื่อ `variant="base"`) |
+| `target_voice` | `None \| str \| Path \| np.ndarray` | `None`, พาธไฟล์ `.npz` / `.npy`, ไฟล์เสียง (`.wav`, `.mp3`, `.flac`, `.ogg` ยาว 3–30 วิ), หรืออาเรย์ `(1, 256, 1)` `float32` | `None` | เสียงปลายทางที่ต้องการโคลน หากส่งไฟล์เสียงหรือ `.npz` ระบบจะเปิดใช้ v4.3 Auto-VAD + Vocal-Tract & LTAS Timbre Matching อัตโนมัติ |
 | `speed` | `float` | `0.60 – 1.40` (ล็อกปลอดภัยภายใน `0.68–1.36` ไทย, `0.76–1.26` อังกฤษ) | `1.0` | ตัวคูณความเร็วการพูด (`< 1.0` ช้าลง, `> 1.0` เร็วขึ้น) ในโหมด `expressive` จะคูณร่วมกับจังหวะของแต่ละอารมณ์ |
 | `emotion` | `str` | `"auto"`, `"neutral"`, `"happy"`, `"sad"`, `"angry"`, `"surprised"`, `"warm"` | `"auto"` | ใช้เฉพาะเมื่อ `variant="expressive"`:<br>• `"auto"`: เดาอารมณ์ทีละประโยค/ช่วงอัตโนมัติ พร้อมระบบดักคำปฏิเสธ (`ไม่ได้ดีใจ`) และเกลี่ยอารมณ์ต่อเนื่องข้ามประโยค<br>• ระบุชื่ออารมณ์ตรงๆ: บังคับใช้อารมณ์นั้นตลอดข้อความ |
 | `intensity` | `float \| None` | `None` หรือ `0.0 – 1.0` | `None` | ใช้เฉพาะ `variant="expressive"`: `None` ให้ระบบปรับอัตโนมัติ (หรือ `0.85` เมื่อเลือกอารมณ์เอง, `0.0` สำหรับ `neutral`) ไล่ระดับแบบต่อเนื่อง (`intensity ** 0.85`) ตั้งแต่ `0.0` (ปกติ) → `1.0` (เต็มอารมณ์) |
-| `tau` | `float` | `0.0 – 0.8` | `0.3` | ค่าความยืดหยุ่น/ความหลากหลายของเนื้อเสียงโคลน ค่าน้อย (`0.15–0.25`) เสียงนิ่งใส, ค่ากลาง (`0.25–0.35`) เป็นธรรมชาติ, ค่าสูงมาก (`> 0.65`) อาจมีลมหายใจมากขึ้น |
+| `tau` | `float` | `0.0 – 0.8` | `0.22` | ค่าความยืดหยุ่นของเนื้อเสียงโคลน ค่าน้อย (`0.18–0.25`) ล็อกเนื้อเสียงแน่นและใส, ค่าสูง (`0.35–0.50`) มีความหลากหลายมากขึ้น |
 | `seed` | `int` | เลขจำนวนเต็มใดๆ | `42` | ค่าสุ่มเริ่มต้นเพื่อให้สร้างเสียงซ้ำได้ใกล้เคียงเดิม |
 | `output_wav` | `str \| Path \| None` | พาธไฟล์ `.wav` หรือ `None` | `None` | หากระบุ จะบันทึกไฟล์เสียง `.wav` ลงดิสก์ให้ทันที |
+| `align_pitch` | `bool` | `True`, `False` | `True` | เปิดใช้ v4.3 Adaptive Vocal-Tract & F0 Alignment (ผ่าน `praat-parselmouth`) เมื่อโคลนเสียงชาย/เสียงทุ้ม (`< 175 Hz`) โดยคงวรรณยุกต์ไทยครบ 5 เสียง |
+| `match_timbre` | `bool` | `True`, `False` | `True` | เปิดใช้ v4.3 Smooth Zero-Phase LTAS Spectral-Envelope Matching (~3 ms บน CPU ไร้เสียงซ่า) เมื่อโคลนจากไฟล์เสียงหรือ `.npz` |
 
 ### ค่าที่ส่งกลับ: `(wav, sr, stats)`
 - **`wav`** (`np.ndarray`, `float32`, โมโน 1D อยู่ในช่วง `[-0.95, 0.95]`): คลื่นเสียงที่ปรับความดังมาตรฐาน Broadcast (`-20.5 dBFS`, ไร้เสียงแตก `clip = 0.00%`)
@@ -140,17 +145,19 @@ for wav_chunk, sr, meta in engine.synthesize_stream(
 
 ---
 
-## 4. `engine.extract_voice_profile(...)` — สกัดโปรไฟล์เสียงขนาด ~1 KB
+## 4. `engine.extract_voice_profile(...)` — สกัดโปรไฟล์เสียง (`.npz` / `.npy`)
 
 ```python
 emb = engine.extract_voice_profile(
     wav_path_or_array,          # str | Path | np.ndarray
     sr: int | None = None,      # จำเป็นเฉพาะกรณีส่งเป็น np.ndarray
-    save_path: str | None = None,
+    save_path: str | None = None,   # ".npz" (~3 KB แนะนำ) หรือ ".npy" (~1 KB)
+    use_vad: bool = True,       # ตัดช่วงเงียบและเสียงรบกวนพื้นหลังอัตโนมัติ
+    return_metadata: bool = False,
 )
 ```
-- **ส่งกลับ:** `np.ndarray` รูปทรง `(1, 256, 1)` ชนิด `float32` (เมื่อบันทึกเป็น `.npy` มีขนาดเพียง ~`1 KB`)
-- **ข้อแนะนำ:** ใช้คลิปเสียงพูดชัดๆ ยาว **3–10 วินาที** ไม่มีดนตรีหรือเสียงก้อง สกัดเก็บเป็น `.npy` ครั้งเดียวแล้วส่งเข้า `target_voice` ซ้ำได้ตลอดโดยไม่ต้องรัน Speaker Encoder ใหม่
+- **ส่งกลับ:** `np.ndarray` รูปทรง `(1, 256, 1)` ชนิด `float32` (หรือ `(emb, meta)` เมื่อ `return_metadata=True`)
+- **ข้อแนะนำ:** บันทึกเป็น `.npz` (`~3 KB`) เพื่อเก็บทั้งเวกเตอร์เสียง + ค่า F0 กลาง + ลายเซ็นโทนเสียง LTAS สำหรับการโคลนความเหมือนสูงใน v4.3 (ไฟล์ `.npy` เดิมยังใช้งานได้ 100%)
 
 ---
 

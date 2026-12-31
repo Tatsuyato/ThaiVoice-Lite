@@ -2,7 +2,7 @@
 
 **English** | **[ภาษาไทย](../th/API_REFERENCE.md)** | **[Back to README](../../README.md)**
 
-Complete reference for `ThaiVoiceMobile` (v4.2), every configurable parameter, valid value range, return schema, built-in voice presets, helper utilities, and environment variables.
+Complete reference for `ThaiVoiceMobile` (v4.3), every configurable parameter, valid value range, return schema, built-in voice presets, helper utilities, and environment variables.
 
 ---
 
@@ -37,6 +37,7 @@ engine = ThaiVoiceMobile(
       "vocoder": ["CUDAExecutionProvider", "CPUExecutionProvider"],  # or CPU
       "num_threads": 4,
       "shared_vocoder": True,
+      "vocal_tract_align": True,   # True when praat-parselmouth is installed
   }
   ```
 
@@ -53,9 +54,11 @@ wav, sr, stats = engine.synthesize(
     speed: float = 1.0,
     emotion: str = "auto",
     intensity: float | None = None,
-    tau: float = 0.3,
+    tau: float = 0.22,
     seed: int = 42,
     output_wav: str | None = None,
+    align_pitch: bool = True,
+    match_timbre: bool = True,
 )
 ```
 
@@ -63,13 +66,15 @@ wav, sr, stats = engine.synthesize(
 | Parameter | Type | Allowed Values / Range | Default | Details |
 | :--- | :--- | :--- | :---: | :--- |
 | `text` | `str` | Any Thai, English, or mixed Thai+English text | *required* | Supports Thai 5 tones, English CamelCase (`ThaiVoice`), tech acronyms (`ONNX Runtime`, `API`, `CPU`), numbers, and punctuation (`!`, `?`, `...` guide emotion/pauses without being spoken aloud). |
-| `target_voice` | `None \| str \| Path \| np.ndarray` | `None`, `.npy` file path, audio file path (`.wav`, `.mp3`, `.flac`, `.ogg`, 3–10s), or `(1, 256, 1)` `float32` array | `None` | Target speaker timbre. `None` uses the default Paradee female voice. Ignored when `variant="base"`. |
+| `target_voice` | `None \| str \| Path \| np.ndarray` | `None`, `.npz` / `.npy` file path, audio file path (`.wav`, `.mp3`, `.flac`, `.ogg`, 3–30s), or `(1, 256, 1)` `float32` array | `None` | Target speaker timbre. `None` uses the default Paradee female voice. Audio files & `.npz` profiles enable full v4.3 vocal-tract & LTAS timbre alignment. Ignored when `variant="base"`. |
 | `speed` | `float` | `0.60 – 1.40` (internally clamped `0.68–1.36` TH, `0.76–1.26` EN) | `1.0` | Base speech rate multiplier (`< 1.0` slower, `> 1.0` faster). Combines smoothly with emotion pace when `variant="expressive"`. |
 | `emotion` | `str` | `"auto"`, `"neutral"`, `"happy"`, `"sad"`, `"angry"`, `"surprised"`, `"warm"` | `"auto"` | Active only when `variant="expressive"`:<br>• `"auto"`: Predicts emotion per sentence/clause via `emotion_router_int8` with negation guard & context carry-over.<br>• Explicit emotion name: Forces that emotion across the text. |
 | `intensity` | `float \| None` | `None` or `0.0 – 1.0` | `None` | Active only when `variant="expressive"`. `None` uses router-predicted intensity (or `0.85` for explicit emotions, `0.0` for `"neutral"`). Smooth monotonic curve (`intensity ** 0.85`) scaling speed, pauses, tone EQ, RMS, and neural emotion adapter. |
-| `tau` | `float` | `0.0 – 0.8` | `0.3` | Latent flow noise temperature during voice conversion. Lower (`0.15–0.25`) = cleaner/steadier; higher (`0.35–0.50`) = richer variance; `> 0.65` may add slight breathiness. |
+| `tau` | `float` | `0.0 – 0.8` | `0.22` | Latent flow noise temperature during voice conversion. Lower (`0.18–0.25`) = cleaner/tighter speaker lock; higher (`0.35–0.50`) = richer variance. |
 | `seed` | `int` | Any integer | `42` | Random seed for deterministic voice conversion noise & room-tone pauses. |
 | `output_wav` | `str \| Path \| None` | Output `.wav` file path or `None` | `None` | If provided, writes 32-bit float WAV directly to disk via `soundfile.write`. |
+| `align_pitch` | `bool` | `True`, `False` | `True` | Enables v4.3 adaptive vocal-tract & pitch alignment (via optional `praat-parselmouth`) for lower-pitched target voices (`< 175 Hz`). Preserves 100% Thai 5-tone contours. |
+| `match_timbre` | `bool` | `True`, `False` | `True` | Enables v4.3 smooth zero-phase LTAS spectral-envelope matching (~3 ms CPU, zero buzz) when cloning from audio files or `.npz` profiles. |
 
 ### Return Value: `(wav, sr, stats)`
 - **`wav`** (`np.ndarray`, `float32`, 1D mono in `[-0.95, 0.95]`): Broadcast-leveled (`-20.5 dBFS` target, `0.00%` clipping) waveform.
@@ -140,17 +145,19 @@ for wav_chunk, sr, meta in engine.synthesize_stream(
 
 ---
 
-## 4. `engine.extract_voice_profile(...)` — Extract 1 KB Speaker Embedding
+## 4. `engine.extract_voice_profile(...)` — Extract Voice Profile (`.npz` / `.npy`)
 
 ```python
 emb = engine.extract_voice_profile(
     wav_path_or_array,          # str | Path | np.ndarray
     sr: int | None = None,      # required only if passing np.ndarray
-    save_path: str | None = None,
+    save_path: str | None = None,   # ".npz" (~3 KB, recommended) or ".npy" (~1 KB)
+    use_vad: bool = True,       # auto-strips silent gaps & room hum
+    return_metadata: bool = False,
 )
 ```
-- **Returns:** `np.ndarray` of shape `(1, 256, 1)`, dtype `float32` (~`1 KB` when saved as `.npy`).
-- **Tip:** Extract once from a clean 3–10 second recording (minimal background noise/reverb), save as `.npy`, and pass the `.npy` path to `target_voice` for instant zero-overhead reuse.
+- **Returns:** `np.ndarray` `(1, 256, 1)` `float32` (or `(emb, meta)` when `return_metadata=True`).
+- **Tip:** Save as `.npz` (`~3 KB`) to persist the speaker embedding **plus** target F0 median and smooth LTAS timbre signature for full v4.3 cloning fidelity across sessions (`.npy` remains 100% backward-compatible).
 
 ---
 

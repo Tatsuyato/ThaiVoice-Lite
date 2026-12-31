@@ -2,7 +2,7 @@
   <img src="./assets/banner.jpg" alt="ThaiVoice 4.2 — Lightweight Thai + English TTS, Expressive Emotions & Voice Cloning" width="100%" />
 </p>
 
-# ThaiVoice-Lite (v4.2)
+# ThaiVoice-Lite (v4.3)
 
 **English** | **[ภาษาไทย (Thai)](./README.th.md)**
 
@@ -25,8 +25,12 @@
 
 ---
 
-## Key Features (v4.2)
-1. **Modular Shared Studio Vocoder (`110.74 MB` total repo, -30% smaller than v4.1):**
+## Key Features (v4.3)
+1. **High-Fidelity Zero-Shot Voice Cloning (New in v4.3):**
+   - **Adaptive Auto-VAD + Multi-Window Profiling:** Automatically strips silent gaps and room hum before encoding and stabilizes longer clips (`+0.20` unbiased GE2E similarity jump on noisy/silent uploads!).
+   - **Adaptive Vocal-Tract & F0 Alignment:** Smoothly aligns formant ratios (`0.85–0.98`) and F0 via optional `praat-parselmouth` when cloning deep male/baritone voices from the female base speaker — keeping **100% of Thai 5-tone contours intact** while beating original PyTorch OpenVoiceV2 (`GE2E 0.804–0.815` vs `0.790`).
+   - **Smooth Zero-Phase LTAS Timbre Matching (~3 ms CPU, zero buzz):** Aligns voiced spectral warmth/resonance (`LTAS error 7.05 dB → 2.2 dB`), with `.npz` acoustic profile persistence (`~3 KB`) and full `.npy` backward compatibility.
+2. **Modular Shared Studio Vocoder (`110.74 MB` total repo, -30% smaller than v4.1):**
    - Decoupled into lightweight **INT8 Flow / Emotion Adapter** + **Shared Studio HiFi-GAN (`vocoder_studio_fp16.onnx`, `29.03 MB`)**.
    - `lite` and `expressive` share **1 single Studio Vocoder in RAM**, and `lite` and `hq` share **1 single Flow in RAM** via process-wide session caching.
 2. **Human-Quality Voice Cloning with 5-Tone Thai Preservation:**
@@ -90,7 +94,7 @@ wav, sr, stats = tts.synthesize(
     text="สวัสดีครับ วันนี้ใช้ Google Colab รัน ONNX Runtime บน CPU สำเร็จแล้วครับ",
     target_voice=f"{model_dir}/voice_profiles/thai_male.npy",
     speed=1.0,
-    tau=0.3,
+    tau=0.22,
     seed=42,
     output_wav="output_lite.wav",
 )

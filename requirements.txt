@@ -4,4 +4,5 @@ scipy>=1.11
 soundfile>=0.12
 huggingface_hub>=0.24
 pythainlp>=5.0
+praat-parselmouth>=0.4.3
 fastthaig2p @ https://github.com/awslabs/FastThaiG2P/archive/refs/heads/main.zip
