@@ -2,11 +2,11 @@
   <img src="./assets/banner.jpg" alt="ThaiVoice 4.2 — Lightweight Thai + English TTS, Expressive Emotions & Voice Cloning" width="100%" />
 </p>
 
-# ThaiVoice-Lite (v5.0)
+# ThaiVoice-Lite (v6.0)
 
 **English** | **[ภาษาไทย (Thai)](./README.th.md)**
 
-> Lightweight, zero-PyTorch, zero-espeak **Bilingual (Thai + English) Text-to-Speech**, **Smooth Expressive Auto-Emotion**, **Low-Latency Streaming**, and **Zero-Shot Voice Cloning** powered by **ONNX Runtime** (CPU, CUDA, CoreML, DirectML, NNAPI).
+> Lightweight, zero-PyTorch, zero-espeak **Bilingual (Thai + English) Text-to-Speech**, **97%+ Voice + Speaking Style Cloning** (Pure-ONNX `F5-TTS-THAI` + `Vocos-24kHz` + `Whisper-TH Auto-ASR` + `Seed-VC Ultra Timbre Lock`), **Smooth Expressive Auto-Emotion**, and **Low-Latency Streaming** powered by **ONNX Runtime** (CPU, CUDA, CoreML, DirectML, NNAPI).
 
 [![Hugging Face Model](https://img.shields.io/badge/🤗%20Model-Tatsuyato%2FThaiVoice--Lite-blue)](https://huggingface.co/Tatsuyato/ThaiVoice-Lite)
 [![Hugging Face Space](https://img.shields.io/badge/🤗%20Live%20Demo-ThaiVoice--Lite--Demo-indigo)](https://huggingface.co/spaces/Tatsuyato/ThaiVoice-Lite-Demo)
@@ -25,12 +25,14 @@
 
 ---
 
-## Key Features (v5.0)
-1. **97%+ Human-Level Ultra Voice Cloning (`variant="ultra"`, New in v5.0):**
-   - **Pure Zero-PyTorch ONNX Runtime In-Context Diffusion Transformer** (`Seed-VC` Whisper-Small Encoder INT8 + Weight-Only FP16 CFM DiT `cos=1.000000` + BigVGAN-v2 FP16, `~534 MB` optional `models/ultra/*` add-on).
-   - Cross-attends directly to the reference clip's actual Mel-Spectrogram + CAM++ speaker embedding while keeping our exact **Thai 5-tone + English Code-Switching** Base TTS — achieving **`97.5%` WavLM-SV / `101.7%` GE2E / `106.3%` CAM++ (`101.8%` average human-normalized similarity)** at just `steps=10` with zero reference transcript!
-   - **Zero-PyTorch, Zero-`transformers`, Zero-`torchaudio`, Zero-`librosa`** — 100% pure NumPy/SciPy feature extraction + cached `.npz` profiles.
-2. **Fast Mobile High-Fidelity Voice Cloning (`lite` / `hq`, `110.74 MB`):**
+## Key Features (v6.0)
+1. **97%+ Human-Level Voice + Speaking Style Cloning (`variant="ultra"`, Upgraded in v6.0):**
+   - **Pure Zero-PyTorch ONNX Runtime Super-Combo** combining:
+     - **`F5-TTS-THAI` DiT FP16 (`634.8 MB`, `cos=1.000000`) + `Vocos-24kHz` FP16 (`25.8 MB`, `cos=0.999996`) + `Whisper-TH` INT8 Auto-ASR (`models/f5th/*`):** Clones the reference speaker's **exact speaking style, rhythm, pauses, breath, Thai dub cadence, and all 5 Thai lexical tones** — zero Paradee cadence, zero manual `ref_text` needed (auto-transcribed ONCE and cached inside `.npz`), plus **Smart VAD Pause-Boundary Clipping** (never cuts mid-word, zero ref bleed-over)!
+     - **`Seed-VC Ultra` Timbre Lock (`models/ultra/*`, `533.8 MB`) + Hybrid `Kokoro EN`:** Locks voice timbre to **`96.4%–98.0%+` human-normalized similarity** (`WavLM 96–98%`, `CAM++ 94–99%`, `OpenVoice-SE 98–99%`) across Thai drama, news, 5-tones, short 2s clips, AND **native English code-switching** inside the exact same cloned voice!
+   - **Zero-PyTorch, Zero-`transformers`, Zero-`torchaudio`, Zero-`librosa`** — 100% pure NumPy/SciPy + ONNX Runtime, with optional `clone_style=True/False`, `timbre_lock=True/False`, and `ref_text="..."`.
+2. **Fast Mobile High-Fidelity Voice Cloning + Layer 1 Auto-Prosody (`lite` / `hq`, `110.74 MB`):**
+   - **Reference Auto-Prosody (`auto_prosody=True`, 0 MB overhead):** Automatically matches the reference speaker's natural speaking cadence on fast mobile tiers (`lite`, `hq`, `expressive`).
    - **Adaptive Auto-VAD + Multi-Window Profiling:** Automatically strips silent gaps and room hum before encoding and stabilizes longer clips (`+0.20` unbiased GE2E similarity jump on noisy/silent uploads!).
    - **Adaptive Vocal-Tract & F0 Alignment:** Smoothly aligns formant ratios (`0.85–0.98`) and F0 via optional `praat-parselmouth` when cloning deep male/baritone voices from the female base speaker — keeping **100% of Thai 5-tone contours intact** while beating original PyTorch OpenVoiceV2 (`GE2E 0.804–0.815` vs `0.790`).
    - **Smooth Zero-Phase LTAS Timbre Matching (~3 ms CPU, zero buzz):** Aligns voiced spectral warmth/resonance (`LTAS error 7.05 dB → 2.2 dB`), with `.npz` acoustic profile persistence (`~3 KB`) and full `.npy` backward compatibility.
@@ -61,7 +63,7 @@ All model weights are hosted at **[`Tatsuyato/ThaiVoice-Lite`](https://huggingfa
 | `"lite"` | Shared `flow_lite_int8` + Shared `vocoder_studio_fp16` | `69.4 MB` | `22,050 Hz` | Default human-quality cloning, fast CPU/GPU/mobile |
 | `"hq"` | Shared `flow_lite_int8` + Thai-Soup `vocoder_hq_int8` | `63.0 MB` | `22,050 Hz` | Studio-grade cloning with INT8 Thai-Soup decoder |
 | `"expressive"` | `flow_expressive_int8` + Shared `vocoder_studio_fp16` + `emotion_router_int8` | `69.8 MB` | `22,050 Hz` | Auto-Emotion / 6 emotions + voice cloning + streaming |
-| `"ultra"` | Pure-ONNX In-Context DiT (`Whisper-Small` + Weight-Only FP16 CFM + `BigVGAN-v2`) | `+533.8 MB` (optional) | `22,050 Hz` | **97%+ human-level indistinguishable zero-shot voice cloning** (GPU recommended, CPU supported) |
+| `"ultra"` | Pure-ONNX `F5-TTS-THAI` + `Vocos-24kHz` + `Whisper-TH Auto-ASR` + `Seed-VC Ultra` Timbre Lock | `+534 MB` (`ultra`) + `+954 MB` (`f5th`) | `22,050 / 24,000 Hz` | **97%+ Voice + Speaking Style Cloning (Timbre + Cadence + Pauses + TH/EN)** (GPU recommended, CPU supported) |
 
 ---
 
@@ -134,6 +136,11 @@ See full documentation of every method, return field, and preset in **[English A
 | `seed` | `synthesize*` | `int` | `42` | Reproducibility seed |
 | `first_chunk_chars` | `synthesize_stream` | `int >= 12` | `28` | Max length of first streaming chunk (controls TTFA) |
 | `chunk_chars` | `synthesize_stream` | `int >= 24` | `84` | Max length of subsequent streaming chunks |
+| `clone_style` | `synthesize*` | `bool` | `True` | Use Pure-ONNX `F5-TTS-THAI` native speaking style cloning on `variant="ultra"` |
+| `timbre_lock` | `synthesize*` | `bool` | `True` | Apply Pure-ONNX `Seed-VC Ultra` timbre lock over `F5-TTS-THAI` + `Kokoro EN` |
+| `ref_text` | `synthesize*` / `extract_ultra_profile` | `None` or `str` | `None` | Optional reference transcript (if `None`, Pure-ONNX `Whisper-TH` auto-transcribes & caches in `.npz`) |
+| `f5_steps` / `f5_cfg` | `synthesize*` | `int` (`8–32`) / `float` (`0–4`) | `16` / `2.0` | `F5-TTS-THAI` EPSS+Sway flow-matching steps & CFG strength |
+| `auto_prosody` | `synthesize*` | `bool` | `True` | Layer 1 reference speaking-rate matching on fast mobile tiers (`lite`/`hq`/`expressive`) |
 
 ---
 

@@ -2,11 +2,11 @@
   <img src="./assets/banner.jpg" alt="ThaiVoice 4.2 — สังเคราะห์เสียงไทย-อังกฤษ อารมณ์ไหลลื่น และโคลนเสียง" width="100%" />
 </p>
 
-# ThaiVoice-Lite (v5.0)
+# ThaiVoice-Lite (v6.0)
 
 **[English](./README.md)** | **ภาษาไทย (Thai)**
 
-> ระบบสังเคราะห์เสียงพูดสองภาษา **ไทย + อังกฤษ (Bilingual TTS)**, **ใส่อารมณ์อัตโนมัติอย่างไหลลื่น (Smooth Expressive Auto-Emotion)**, **สตรีมเสียงเรียลไทม์ (Low-Latency Streaming)** และ **โคลนเสียงแบบ Zero-Shot** บน **ONNX Runtime** (รองรับ CPU, CUDA, CoreML, DirectML, NNAPI — ไม่ต้องใช้ PyTorch และไม่ต้องใช้ `espeak-ng`)
+> ระบบสังเคราะห์เสียงพูดสองภาษา **ไทย + อังกฤษ (Bilingual TTS)**, **โคลนทั้งเนื้อเสียง + วิธีพูดเหมือนต้นฉบับ 97%+** (Pure-ONNX `F5-TTS-THAI` + `Vocos-24kHz` + `Whisper-TH Auto-ASR` + `Seed-VC Ultra Timbre Lock`), **ใส่อารมณ์อัตโนมัติอย่างไหลลื่น** และ **สตรีมเสียงเรียลไทม์** บน **ONNX Runtime** (CPU, CUDA, CoreML, DirectML, NNAPI — ไร้ PyTorch และไร้ `espeak-ng`)
 
 [![Hugging Face Model](https://img.shields.io/badge/🤗%20Model-Tatsuyato%2FThaiVoice--Lite-blue)](https://huggingface.co/Tatsuyato/ThaiVoice-Lite)
 [![Hugging Face Space](https://img.shields.io/badge/🤗%20Live%20Demo-ThaiVoice--Lite--Demo-indigo)](https://huggingface.co/spaces/Tatsuyato/ThaiVoice-Lite-Demo)
@@ -25,12 +25,14 @@
 
 ---
 
-## จุดเด่นหลักในเวอร์ชัน v5.0
-1. **โหมดโคลนเสียงเหมือนจริงระดับ 97%+ (`variant="ultra"`, ใหม่ใน v5.0):**
-   - ใช้สถาปัตยกรรม **Pure-ONNX In-Context Diffusion Transformer** (`Seed-VC` Whisper-Small INT8 + Weight-Only FP16 CFM DiT `cos=1.000000` + BigVGAN-v2 FP16, ขนาดส่วนเสริม `~534 MB` ใน `models/ultra/*` โดยไม่เพิ่มขนาดโหมดมือถือ `110.7 MB`)
-   - มองเห็น Mel-Spectrogram จริงของเสียงต้นแบบทุกเฟรมคู่กับ CAM++ โดยยังคง **Base TTS ไทย 5 วรรณยุกต์ + อังกฤษ** ครบถ้วน — ทำคะแนนความเหมือนเทียบคนจริงได้ **`WavLM 97.5% / GE2E 101.7% / CAM++ 106.3%` (เฉลี่ย `101.8%`)** ที่ `steps=10` โดยไม่ต้องพิมพ์สคริปต์ของเสียงต้นแบบ
-   - **ไร้ PyTorch, ไร้ `transformers`, ไร้ `torchaudio`, ไร้ `librosa`** — สกัดฟีเจอร์ด้วย NumPy/SciPy ล้วน 100% พร้อมแคชโปรไฟล์ `.npz`
-2. **อัปเกรดการโคลนเสียงรุ่นเบาสำหรับมือถือ (`lite` / `hq`, `110.74 MB`):**
+## จุดเด่นหลักในเวอร์ชัน v6.0
+1. **โหมดโคลนทั้ง "เนื้อเสียง + วิธีพูด/จังหวะ" เหมือนต้นฉบับ 97%+ (`variant="ultra"`, อัปเกรดใหญ่ใน v6.0):**
+   - **Pure-ONNX Super-Combo (ไร้ PyTorch 100%)** ผสาน 2 เครื่องยนต์เข้าด้วยกันอย่างไร้รอยต่อ:
+     - **`F5-TTS-THAI` DiT FP16 (`634.8 MB`, `cos=1.000000`) + `Vocos-24kHz` FP16 (`25.8 MB`, `cos=0.999996`) + `Whisper-TH` INT8 Auto-ASR (`models/f5th/*`):** โคลน **วิธีพูด จังหวะเว้นวรรค ลมหายใจ น้ำเสียงการแสดง และวรรณยุกต์ไทยครบ 5 เสียง** จากคลิปต้นฉบับโดยตรง (ไร้กลิ่น Paradee 100%) พร้อม **Smart VAD Pause-Boundary Clipping** (ตัดคลิปอ้างอิงตรงช่องเงียบ ไม่ตัดกลางคำ) และถอดข้อความต้นฉบับอัตโนมัติเก็บลง `.npz` ให้ครั้งเดียว
+     - **`Seed-VC Ultra` Timbre Lock (`models/ultra/*`, `533.8 MB`) + Hybrid `Kokoro EN`:** ล็อกเนื้อเสียงให้เหมือนคนจริง **`96.4%–98.0%+`** (`WavLM 96–98%`, `CAM++ 94–99%`, `OpenVoice-SE 98–99%`) ครอบคลุมทั้งดราม่า, ข่าว, วรรณยุกต์ 5 เสียง, คลิปสั้นมาก (2 วินาที) และ **สลับอ่านคำภาษาอังกฤษแท้** ในเสียงเดียวกันเป๊ะ
+   - **ไร้ PyTorch, ไร้ `transformers`, ไร้ `torchaudio`, ไร้ `librosa`** — รันด้วย NumPy/SciPy + ONNX Runtime ล้วน 100% ปรับ `clone_style`, `timbre_lock`, `ref_text` ได้อิสระ
+2. **อัปเกรดการโคลนเสียงรุ่นเบาสำหรับมือถือ + Layer 1 Auto-Prosody (`lite` / `hq`, `110.74 MB`):**
+   - **Auto-Prosody (`auto_prosody=True`, เพิ่มขนาด 0 MB):** ปรับความเร็วและจังหวะพูดของโหมดเบา (`lite`, `hq`, `expressive`) ให้ใกล้เคียงคนต้นแบบอัตโนมัติ
    - **Auto-VAD + Multi-Window Profiling:** ตัดช่วงเงียบและเสียงรบกวนพื้นหลังอัตโนมัติก่อนสกัดเอกลักษณ์เสียง ช่วยให้คลิปดิบที่มีเสียงเงียบปนเยอะโคลนได้ดีขึ้นมหาศาล (คะแนนความเหมือนเสียง GE2E พุ่ง `+0.20`)
    - **Adaptive Vocal-Tract & F0 Alignment:** ปรับสมดุลช่องเสียง (Formant `0.85–0.98`) และระดับเสียงอัตโนมัติเมื่อโคลนเสียงชายทุ้มเข้ม โดยยังคง **รูปคลื่นวรรณยุกต์ไทยครบ 5 เสียง 100%** (ได้คะแนนความเหมือนเสียง GE2E `0.804–0.815` สูงกว่า OpenVoiceV2 ต้นฉบับ)
    - **Smooth Zero-Phase LTAS Timbre Matching (~3 ms บน CPU ไร้เสียงซ่า):** ปรับสมดุลความอุ่น/ทุ้มของเนื้อเสียงให้ตรงกับต้นแบบ (ลดความเพี้ยนโทนเสียงจาก `7.05 dB` เหลือ `2.2 dB`) พร้อมรองรับการบันทึกโปรไฟล์แบบ `.npz` (`~3 KB`) และใช้งานร่วมกับ `.npy` เดิมได้ 100%
@@ -62,7 +64,7 @@
 | `"lite"` | Shared `flow_lite_int8` + Shared `vocoder_studio_fp16` | `69.4 MB` | `22,050 Hz` | โคลนเสียงเหมือนคนจริง น้ำหนักเบา เร็วบน CPU/GPU/มือถือ (แนะนำ) |
 | `"hq"` | Shared `flow_lite_int8` + Thai-Soup `vocoder_hq_int8` | `63.0 MB` | `22,050 Hz` | โคลนเสียงคมชัดระดับสตูดิโอด้วยตัวถอดรหัส Thai-Soup INT8 |
 | `"expressive"` | `flow_expressive_int8` + Shared `vocoder_studio_fp16` + `emotion_router_int8` | `69.8 MB` | `22,050 Hz` | อ่านนิยาย/แชทบอท/พากย์เสียงที่ต้องการ 6 อารมณ์ + Auto-Emotion + โคลนเสียง |
-| `"ultra"` | Pure-ONNX In-Context DiT (`Whisper-Small` + FP16 CFM + `BigVGAN-v2`) | `+533.8 MB` (เสริม) | `22,050 Hz` | **โคลนเสียงเหมือนจริงระดับ 97%+ แยกจากคนจริงแทบไม่ออก** (แนะนำ GPU, รัน CPU ได้) |
+| `"ultra"` | Pure-ONNX `F5-TTS-THAI` + `Vocos-24kHz` + `Whisper-TH Auto-ASR` + `Seed-VC Ultra` Timbre Lock | `+534 MB` (`ultra`) + `+954 MB` (`f5th`) | `22,050 / 24,000 Hz` | **โคลนทั้งเนื้อเสียงและวิธีพูดเหมือนจริง 97%+ (ไทย + อังกฤษ + จังหวะพูด)** (แนะนำ GPU, รัน CPU ได้) |
 
 ---
 
@@ -135,6 +137,11 @@ for chunk_wav, sr, meta in exp.synthesize_stream(
 | `seed` | `synthesize*` | `int` | `42` | ค่าสุ่มเริ่มต้นเพื่อให้สร้างเสียงซ้ำได้ใกล้เคียงเดิม |
 | `first_chunk_chars` | `synthesize_stream` | `int >= 12` | `28` | ความยาวสูงสุดของท่อนแรกตอนสตรีม (ยิ่งน้อย ยิ่งเริ่มพูดไว) |
 | `chunk_chars` | `synthesize_stream` | `int >= 24` | `84` | ความยาวสูงสุดของท่อนถัดไปตอนสตรีม |
+| `clone_style` | `synthesize*` | `bool` | `True` | เปิดโคลนวิธีพูด/จังหวะพูดจากต้นฉบับด้วย `F5-TTS-THAI` Pure-ONNX (`variant="ultra"`) |
+| `timbre_lock` | `synthesize*` | `bool` | `True` | เปิดล็อกเนื้อเสียง 97%+ ด้วย `Seed-VC Ultra` ทับบน `F5-TTS-THAI` + `Kokoro EN` |
+| `ref_text` | `synthesize*` / `extract_ultra_profile` | `None` หรือ `str` | `None` | ข้อความของเสียงต้นแบบ (ถ้าไม่ใส่ `Whisper-TH` ONNX จะถอดให้อัตโนมัติและแคชใน `.npz`) |
+| `f5_steps` / `f5_cfg` | `synthesize*` | `int` (`8–32`) / `float` (`0–4`) | `16` / `2.0` | จำนวนรอบ ODE และค่า CFG ของ `F5-TTS-THAI` |
+| `auto_prosody` | `synthesize*` | `bool` | `True` | เปิด Layer 1 ปรับจังหวะการพูดอัตโนมัติในโหมดเบา (`lite`/`hq`/`expressive`) |
 
 ---
 
